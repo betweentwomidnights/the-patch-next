@@ -1,4 +1,4 @@
-import { newsDate, type NewsDiagram } from '../../lib/news';
+import { newsDate, type NewsComparison, type NewsDiagram } from '../../lib/news';
 
 function inlineLinks(line: string) {
   return line.split(/(\[[^\]\n]+\]\(https:\/\/github\.com\/[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+[^\s()]*\))/g)
@@ -28,7 +28,48 @@ function ProjectDiagram({ diagram }: { diagram: NewsDiagram }) {
   );
 }
 
-export default function NewsPost({ date, markdown, diagram }: { date: string; markdown: string; diagram?: NewsDiagram }) {
+const chartNumber = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
+
+function ComparisonChart({ comparison }: { comparison: NewsComparison }) {
+  const [min, max] = comparison.axis;
+  const percent = (value: number) => 100 * ((value - min) / (max - min));
+
+  return (
+    <figure aria-label={comparison.title} className="mt-7 max-w-prose border-t border-paper/20 pt-5">
+      <p className="loud text-3xl">{comparison.title}</p>
+      <ul className="mt-4 space-y-4">
+        {comparison.rows.map((row, index) => (
+          <li key={row.label + index}>
+            <p className="mb-2 text-sm text-paper">{row.label}</p>
+            {(['before', 'after'] as const).map(stage => {
+              const [start, end] = row[stage];
+              return (
+                <div key={stage} className="mb-1.5 grid grid-cols-[3rem_minmax(0,1fr)_8rem] items-center gap-2 text-xs text-ash">
+                  <span>{stage}</span>
+                  <span aria-hidden="true" className="relative block h-1 bg-paper/15">
+                    <span className={`absolute top-0 h-full min-w-[2px] ${stage === 'before' ? 'bg-paper/70' : 'bg-patch'}`}
+                      style={{ left: `${percent(start)}%`, width: `${percent(end) - percent(start)}%`, transform: end === max && start === end ? 'translateX(-100%)' : undefined }} />
+                  </span>
+                  <span className="text-right text-paper">{chartNumber.format(start)}{start !== end && ` to ${chartNumber.format(end)}`} {comparison.unit}</span>
+                </div>
+              );
+            })}
+          </li>
+        ))}
+      </ul>
+      <p aria-hidden="true" className="ml-14 mr-[8.5rem] mt-1 flex justify-between gap-2 text-[0.65rem] text-ash">
+        <span>{chartNumber.format(min)}</span><span>{chartNumber.format(max)} {comparison.unit}</span>
+      </p>
+      <figcaption className="mt-4 text-sm text-ash">
+        {comparison.caption} <a className="link" href={comparison.url}>test results</a>
+      </figcaption>
+    </figure>
+  );
+}
+
+export default function NewsPost({ date, markdown, diagram, comparison }: {
+  date: string; markdown: string; diagram?: NewsDiagram; comparison?: NewsComparison;
+}) {
   // The feed uses plain Markdown paragraphs and inline GitHub links.
   return (
     <>
@@ -39,6 +80,7 @@ export default function NewsPost({ date, markdown, diagram }: { date: string; ma
         ))}
       </div>
       {diagram && <ProjectDiagram diagram={diagram} />}
+      {comparison && <ComparisonChart comparison={comparison} />}
     </>
   );
 }
