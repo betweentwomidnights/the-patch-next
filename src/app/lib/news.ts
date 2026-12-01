@@ -12,12 +12,24 @@ export interface NewsDiagram {
   caption: string;
 }
 
+type Range = [number, number];
+
+export interface NewsComparison {
+  title: string;
+  caption: string;
+  url: string;
+  unit: string;
+  axis: Range;
+  rows: { label: string; before: Range; after: Range }[];
+}
+
 interface NewsPost {
   date: string;
   title: string;
   /** One plain sentence anyone could follow, even someone who's never used gary. Optional. */
   summary?: string;
   diagram?: NewsDiagram;
+  comparison?: NewsComparison;
 }
 
 interface NewsDay {
@@ -74,6 +86,10 @@ function isText(value: unknown, limit: number): value is string {
   return typeof value === 'string' && value.trim().length > 0 && value.length <= limit;
 }
 
+function isGitHubLink(value: unknown): value is string {
+  return isText(value, 500) && /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+(?:\/[^\s]*)?$/.test(value);
+}
+
 function parseDiagram(raw: unknown): NewsDiagram | undefined {
   if (!isRecord(raw) || !isText(raw.title, 80) || !isText(raw.caption, 220) ||
       !Array.isArray(raw.steps) || raw.steps.length < 2 || raw.steps.length > 5) return;
@@ -81,10 +97,30 @@ function parseDiagram(raw: unknown): NewsDiagram | undefined {
   const steps: NewsDiagram['steps'] = [];
   for (const step of raw.steps) {
     if (!isRecord(step) || !isText(step.label, 60) || !isText(step.detail, 150) ||
-        !isText(step.url, 500) || !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+(?:\/[^\s]*)?$/.test(step.url)) return;
+        !isGitHubLink(step.url)) return;
     steps.push({ label: step.label, detail: step.detail, url: step.url });
   }
   return { title: raw.title, steps, caption: raw.caption };
+}
+
+function isRange(value: unknown): value is Range {
+  return Array.isArray(value) && value.length === 2 && value.every(Number.isFinite) && value[0] <= value[1];
+}
+
+function parseComparison(raw: unknown): NewsComparison | undefined {
+  if (!isRecord(raw) || !isText(raw.title, 80) || !isText(raw.caption, 320) ||
+      !isText(raw.unit, 12) || !isGitHubLink(raw.url) || !isRange(raw.axis) ||
+      !Number.isFinite(raw.axis[1] - raw.axis[0]) || raw.axis[0] === raw.axis[1] ||
+      !Array.isArray(raw.rows) || raw.rows.length < 1 || raw.rows.length > 5) return;
+
+  const rows: NewsComparison['rows'] = [];
+  const [min, max] = raw.axis;
+  for (const row of raw.rows) {
+    if (!isRecord(row) || !isText(row.label, 50) || !isRange(row.before) || !isRange(row.after) ||
+        row.before[0] < min || row.before[1] > max || row.after[0] < min || row.after[1] > max) return;
+    rows.push({ label: row.label, before: row.before, after: row.after });
+  }
+  return { title: raw.title, caption: raw.caption, unit: raw.unit, url: raw.url, axis: raw.axis, rows };
 }
 
 function parseFeed(raw: unknown): NewsFeed {
@@ -114,7 +150,7 @@ function parseFeed(raw: unknown): NewsFeed {
     postDates.add(post.date);
     // A missing or malformed summary is skipped rather than failing the feed.
     const summary = isText(post.summary, 200) ? post.summary.trim() : undefined;
-    return { date: post.date, title: post.title, summary, diagram: parseDiagram(post.diagram) };
+    return { date: post.date, title: post.title, summary, diagram: parseDiagram(post.diagram), comparison: parseComparison(post.comparison) };
   });
   if (Object.entries(days).some(([date, day]) => day.status === 'posted' && !postDates.has(date))) {
     throw new Error('missing news post');
