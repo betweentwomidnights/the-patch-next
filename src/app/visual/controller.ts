@@ -65,6 +65,8 @@ export class VisualController {
   private level = 0;
   /** The best rung this device may climb back to; raised whenever a rung proves too slow. */
   private bestAllowed = 0;
+  /** Phones and tablets may switch the ink off entirely (to protect the radio's audio); desktops never do. */
+  private mayGiveUp = false;
   private slowFor = 0;
   private fastFor = 0;
   private forcedLevel = false;
@@ -142,6 +144,7 @@ export class VisualController {
       return;
     }
     const small = window.matchMedia('(pointer: coarse)').matches || Math.min(window.innerWidth, window.innerHeight) < 600;
+    this.mayGiveUp = window.matchMedia('(pointer: coarse)').matches;
     let start = 0;
     if (small) start = this.engine?.kind === 'webgl2' ? 3 : 2;
     const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
@@ -160,7 +163,11 @@ export class VisualController {
   /** Below the last rung: switch the ink off for this visit and let the pages show their images. */
   private giveUp(): void {
     console.info('[visual] too slow on this device; switching the ink off');
+    // keep the ?inkdebug readout, and say why the ink is gone
+    const readout = this.debugEl;
+    this.debugEl = null;
     this.stop();
+    if (readout) readout.textContent = 'ink switched off: frames too slow on this device.\nreload to try again.';
     this.canvas.width = 1;
     this.canvas.height = 1;
   }
@@ -223,14 +230,22 @@ export class VisualController {
       this.fastFor = 0;
     }
     if (this.slowFor > 2) {
-      this.bestAllowed = this.level + 1;
       if (this.level + 1 >= LEVELS.length) {
-        this.giveUp();
+        // A desktop just keeps going at the lowest rung: it's usually busy for
+        // a while (models on the GPU, a game), not too weak for the ink.
+        if (this.mayGiveUp) this.giveUp();
+        else this.slowFor = 0;
         return;
       }
+      this.bestAllowed = this.level + 1;
       this.setLevel(this.level + 1);
     } else if (this.fastFor > 8 && this.level > this.bestAllowed) {
       this.setLevel(this.level - 1);
+    } else if (!this.mayGiveUp && this.fastFor > 30 && this.level === this.bestAllowed && this.bestAllowed > 0) {
+      // On a desktop, a rung that was too slow once gets another chance after
+      // a long comfortable stretch, so a passing spike doesn't cost the visit.
+      this.bestAllowed--;
+      this.fastFor = 0;
     }
   }
 
