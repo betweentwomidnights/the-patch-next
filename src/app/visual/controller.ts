@@ -8,6 +8,7 @@ import { Moods } from './moods';
 import { pickPlacement, setStageStatus, type Anchor } from './stage';
 import { sampleImage, SHAPE_SOURCES } from './targets';
 import type { Engine, FrameInput, Shape, TargetSet } from './types';
+import { makeInkReadout } from './inkNote';
 
 type ImageShape = Exclude<Shape, 'ball'>;
 
@@ -32,7 +33,14 @@ const LEVELS = [
 ] as const;
 
 export class VisualController {
+  /** Holds the canvas. The canvas itself is replaced when the GPU is lost. */
+  private host: HTMLElement;
   private canvas: HTMLCanvasElement;
+  private forceGl = false;
+  /** Why each engine couldn't start, for ?inkdebug. */
+  private failReasons: string[] = [];
+  private losses = 0;
+  private restartTimer = 0;
   private engine: Engine | null = null;
   private raf = 0;
   private running = false;
@@ -82,31 +90,31 @@ export class VisualController {
   private pointerY = -1e5;
   private pointerSeen = 0;
 
-  constructor(canvas: HTMLCanvasElement) {
-    this.canvas = canvas;
+  constructor(host: HTMLElement) {
+    this.host = host;
+    this.canvas = this.freshCanvas();
   }
 
   async start(): Promise<boolean> {
     // `?engine=gl` forces the fallback, for testing it on a WebGPU machine.
     const params = new URLSearchParams(window.location.search);
-    const forceGl = params.get('engine') === 'gl';
+    this.forceGl = params.get('engine') === 'gl';
     // `?mood=loose` (or steady) keeps a picture in one mood, to look at it.
     const mood = params.get('mood');
     if (process.env.NODE_ENV !== 'production' && (mood === 'steady' || mood === 'loose')) this.moods.pin = mood;
-    if (!forceGl) {
-      try {
-        this.engine = await createGpuEngine(this.canvas);
-      } catch (err) {
-        console.warn('[visual] webgpu unavailable:', err);
-        this.engine = null;
-      }
+    this.debugEl = makeInkReadout();
+    this.engine = await this.createEngine();
+    if (!this.engine) {
+      this.noteOff(`no engine could start.\n${this.failReasons.join('\n')}`);
+      return false;
     }
-    if (!this.engine) this.engine = createGlEngine(this.canvas);
-    if (!this.engine) return false;
 
     if (process.env.NODE_ENV !== 'production') this.slowMs = Number(params.get('inkslow')) || 0;
     this.pickStartLevel(params);
-    if (params.has('inkdebug')) this.showDebug();
+    if (process.env.NODE_ENV !== 'production') {
+      // dev only: window.__inkLose() drops the GPU connection, to test recovery
+      (window as unknown as Record<string, unknown>).__inkLose = () => this.engine?.loseForTesting();
+    }
 
     setStageStatus({ engine: this.engine.kind });
     window.addEventListener('pointermove', this.onPointer, { passive: true });
@@ -120,6 +128,7 @@ export class VisualController {
   stop(): void {
     this.running = false;
     cancelAnimationFrame(this.raf);
+    window.clearTimeout(this.restartTimer);
     window.removeEventListener('pointermove', this.onPointer);
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.engine?.dispose();
@@ -163,24 +172,106 @@ export class VisualController {
   /** Below the last rung: switch the ink off for this visit and let the pages show their images. */
   private giveUp(): void {
     console.info('[visual] too slow on this device; switching the ink off');
-    // keep the ?inkdebug readout, and say why the ink is gone
-    const readout = this.debugEl;
-    this.debugEl = null;
+    this.noteOff('frames too slow on this device.\nreload to try again.');
     this.stop();
-    if (readout) readout.textContent = 'ink switched off: frames too slow on this device.\nreload to try again.';
     this.canvas.width = 1;
     this.canvas.height = 1;
   }
 
-  /** `?inkdebug`: a small readout of what the ink is doing, for testing on phones. */
-  private showDebug(): void {
-    const el = document.createElement('div');
-    el.setAttribute('aria-hidden', 'true');
-    el.style.cssText =
-      'position:fixed;right:8px;top:72px;z-index:9999;pointer-events:none;white-space:pre;' +
-      'font:11px/1.35 ui-monospace,monospace;color:#f90000;background:rgba(0,0,0,.8);padding:6px 8px;border:1px solid #f90000';
-    document.body.appendChild(el);
-    this.debugEl = el;
+  /** A new, empty canvas in the holder, replacing the old one if any. */
+  private freshCanvas(): HTMLCanvasElement {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'ink-canvas pointer-events-none fixed left-0 top-0 z-30 w-full';
+    canvas.setAttribute('aria-hidden', 'true');
+    if (this.canvas?.parentNode === this.host) this.canvas.replaceWith(canvas);
+    else this.host.appendChild(canvas);
+    return canvas;
+  }
+
+  /**
+   * WebGPU first, then WebGL. A canvas that was ever asked for a WebGPU
+   * context can't give a WebGL one, so the fallback gets a fresh canvas.
+   */
+  private async createEngine(): Promise<Engine | null> {
+    this.failReasons = [];
+    let engine: Engine | null = null;
+    if (!this.forceGl) {
+      try {
+        engine = await createGpuEngine(this.canvas);
+      } catch (err) {
+        this.failReasons.push(`webgpu: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+    if (!engine) {
+      if (!this.forceGl) this.canvas = this.freshCanvas();
+      try {
+        engine = createGlEngine(this.canvas);
+      } catch (err) {
+        this.failReasons.push(`webgl2: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+    if (this.failReasons.length) console.info('[visual]', this.failReasons.join('; '));
+    engine?.onLost((reason) => this.handleLost(reason));
+    return engine;
+  }
+
+  /**
+   * The GPU connection went away (driver reset, GPU process crash, waking
+   * from sleep). It never comes back on its own, so build a new engine on a
+   * new canvas. If it keeps happening, stop and let the pages show their
+   * images.
+   */
+  private handleLost(reason: string): void {
+    if (!this.running || !this.engine) return;
+    console.warn('[visual]', reason);
+    this.losses++;
+    const lost = this.engine;
+    this.engine = null;
+    cancelAnimationFrame(this.raf);
+    try {
+      lost.dispose();
+    } catch {
+      // a lost engine may not clean up cleanly; it's being replaced anyway
+    }
+    // the next engine may have a different particle count: resample the pictures
+    this.targets = {};
+    this.loaded = null;
+    this.pending = null;
+    setStageStatus({ engine: 'pending', formedAt: null });
+    if (this.losses > 3) {
+      this.noteOff('the GPU keeps dropping out.\nreload to try again.');
+      this.stop();
+      return;
+    }
+    if (this.debugEl) this.debugEl.textContent = `${reason}\nrestarting the ink…`;
+    this.restartTimer = window.setTimeout(() => void this.restart(), 1000 * this.losses);
+  }
+
+  private async restart(): Promise<void> {
+    if (!this.running) return;
+    this.canvas = this.freshCanvas();
+    const engine = await this.createEngine();
+    if (!this.running) {
+      engine?.dispose();
+      return;
+    }
+    if (!engine) {
+      this.noteOff(`couldn't restart after losing the GPU.\n${this.failReasons.join('\n')}`);
+      this.stop();
+      return;
+    }
+    this.engine = engine;
+    this.setLevel(this.level);
+    setStageStatus({ engine: engine.kind });
+    this.last = performance.now();
+    this.raf = requestAnimationFrame(this.loop);
+  }
+
+  /** Leave a final message in the ?inkdebug readout (it survives stop()). */
+  private noteOff(text: string): void {
+    const readout = this.debugEl;
+    this.debugEl = null;
+    if (readout) readout.textContent = `ink off: ${text}`;
   }
 
   private onPointer = (e: PointerEvent) => {
@@ -200,9 +291,11 @@ export class VisualController {
 
   private async ensureTargets(shape: ImageShape): Promise<void> {
     if (this.targets[shape] || this.pending === shape || !this.engine) return;
+    const engine = this.engine;
     this.pending = shape;
     try {
-      this.targets[shape] = await sampleImage(SHAPE_SOURCES[shape], this.engine.particleCount);
+      const targets = await sampleImage(SHAPE_SOURCES[shape], engine.particleCount);
+      if (this.engine === engine) this.targets[shape] = targets;
     } catch (err) {
       console.warn('[visual]', err);
     } finally {

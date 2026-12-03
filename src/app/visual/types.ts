@@ -59,6 +59,10 @@ export interface Engine {
   resize(width: number, height: number): void;
   render(frame: FrameInput): void;
   dispose(): void;
+  /** Called once if the GPU connection is lost (driver reset, GPU process crash, sleep). */
+  onLost(handler: (reason: string) => void): void;
+  /** Dev only: lose the GPU connection on purpose, to test recovery. */
+  loseForTesting(): void;
 }
 
 /** Brand colours as linear-ish 0..1 rgb, shared by both engines. */

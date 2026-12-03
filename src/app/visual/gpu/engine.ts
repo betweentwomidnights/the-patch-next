@@ -37,21 +37,22 @@ function pickTier(adapter: GPUAdapter): GpuTier {
 }
 
 export async function createGpuEngine(canvas: HTMLCanvasElement): Promise<Engine | null> {
-  if (typeof navigator === 'undefined' || !navigator.gpu) return null;
+  // Each failure says why, so ?inkdebug can show it.
+  if (typeof navigator === 'undefined' || !navigator.gpu) throw new Error('not supported by this browser');
   const adapter = await navigator.gpu.requestAdapter();
-  if (!adapter) return null;
+  if (!adapter) throw new Error('no GPU adapter (graphics acceleration off or blocked?)');
   const tier = pickTier(adapter);
   const device = await adapter.requestDevice();
   // Compatibility-mode devices may not allow storage buffers in vertex shaders.
   const vertexStorage = (device.limits as unknown as Record<string, number>).maxStorageBuffersInVertexStage;
   if (vertexStorage !== undefined && vertexStorage < 2) {
     device.destroy();
-    return null;
+    throw new Error('GPU too limited (compatibility mode)');
   }
   const context = canvas.getContext('webgpu');
   if (!context) {
     device.destroy();
-    return null;
+    throw new Error('could not get a webgpu canvas context');
   }
   return new GpuEngine(canvas, device, context, tier);
 }
@@ -70,6 +71,7 @@ class GpuEngine implements Engine {
   private imgR: number;
   private imgArea = 1000;
   private disposed = false;
+  private lostHandler: ((reason: string) => void) | null = null;
 
   private particleBuf: GPUBuffer;
   private targetBuf: GPUBuffer;
@@ -112,6 +114,11 @@ class GpuEngine implements Engine {
 
   constructor(canvas: HTMLCanvasElement, device: GPUDevice, context: GPUCanvasContext, tier: GpuTier) {
     this.device = device;
+    // A lost device (driver reset, GPU process crash) never comes back; the
+    // controller builds a new engine. Our own dispose() also loses it, so skip that.
+    void device.lost.then((info) => {
+      if (!this.disposed) this.lostHandler?.(`webgpu device lost (${info.reason || 'unknown'}${info.message ? `: ${info.message}` : ''})`);
+    });
     this.context = context;
     this.format = navigator.gpu.getPreferredCanvasFormat();
     context.configure({ device, format: this.format, alphaMode: 'premultiplied' });
@@ -505,6 +512,14 @@ class GpuEngine implements Engine {
     }
 
     device.queue.submit([encoder.finish()]);
+  }
+
+  onLost(handler: (reason: string) => void): void {
+    this.lostHandler = handler;
+  }
+
+  loseForTesting(): void {
+    this.device.destroy();
   }
 
   dispose(): void {
