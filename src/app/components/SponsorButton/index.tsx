@@ -32,7 +32,7 @@ export function SupportLinks({ className }: { className?: string }) {
   return (
     <div className={cn('flex flex-col items-center gap-2', className)}>
       <SponsorButton />
-      <Link href="/products/gary4juce" className="label underline underline-offset-2 hover:text-paper">
+      <Link href="/products/gary4juce/get" className="label underline underline-offset-2 hover:text-paper">
         no github? pay by card
       </Link>
     </div>

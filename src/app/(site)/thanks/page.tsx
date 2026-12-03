@@ -73,7 +73,7 @@ export default async function ThanksPage({ searchParams }: { searchParams: Promi
               {paid.product.warning}
             </p>
           )}
-          <Downloads product={paid.product} />
+          <Downloads product={paid.product} path={paid.product.stripeLookupKey ? `/products/${paid.product.slug}/download` : undefined} />
           {paid.product.related?.map((r) => {
             const other = getProduct(r.slug);
             return other ? (

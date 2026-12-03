@@ -12,7 +12,8 @@ function formatDate(iso: string | null): string | null {
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-export default async function Downloads({ product }: { product: Product }) {
+/** `path`: where the phone note sends people to download on a computer (defaults to the product page). */
+export default async function Downloads({ product, path }: { product: Product; path?: string }) {
   const channels = await getDownloads(product);
   const sourceRepos = Array.from(new Set(product.channels.map((c) => c.repo)));
 
@@ -22,7 +23,7 @@ export default async function Downloads({ product }: { product: Product }) {
       <p className="sketch sketch-quiet hidden px-4 py-3 text-sm leading-relaxed text-paper/90 [@media(pointer:coarse)]:block">
         <span className="label mb-1 block text-patch">on a phone or tablet?</span>
         these are installers for windows and macOS computers. open this page on your computer to download them:{' '}
-        <span className="text-paper [overflow-wrap:anywhere]">thecollabagepatch.com/products/{product.slug}</span>
+        <span className="text-paper [overflow-wrap:anywhere]">thecollabagepatch.com{path ?? `/products/${product.slug}`}</span>
       </p>
       {channels.map(({ channel, release, downloads }) => (
         <section key={channel.label}>
