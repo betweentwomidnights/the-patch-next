@@ -11,7 +11,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
   if (!product?.stripeLookupKey) return new NextResponse('not found', { status: 404 });
 
   const origin = siteOrigin(req);
-  const page = `/products/${product.slug}`;
+  // Cancelled or failed checkouts go back to the pay-or-not choice.
+  const page = `/products/${product.slug}/get`;
   const back = (status: string) => NextResponse.redirect(`${origin}${page}?checkout=${status}`, 303);
 
   const stripe = getStripe();

@@ -5,7 +5,7 @@ import { SPONSORS_URL } from '../../../lib/links';
 import { getProduct } from '../../../lib/catalog';
 import { models, stemSeparator } from '../../../lib/models';
 import Downloads from '../Downloads';
-import PayWhatYouWant from '../PayWhatYouWant';
+import GetItCard from '../GetItCard';
 import LazyVideo from '../../../components/media/LazyVideo';
 import DemoCarousel, { type Demo } from '../../../components/media/DemoCarousel';
 import BackendStatus from '../../../components/BackendStatus';
@@ -15,7 +15,6 @@ export const dynamic = 'force-dynamic';
 
 interface Props {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ checkout?: string }>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -37,13 +36,14 @@ const gary4juceDemos: Demo[] = [
   poster: `/gary4juce_demos/gary4juce_demo_${i + 1}_poster.jpg`,
 }));
 
-export default async function ProductPage({ params, searchParams }: Props) {
+export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
-  const { checkout } = await searchParams;
   const product = getProduct(slug);
   if (!product) notFound();
   if (product.stores?.length) redirect(`/products#${product.slug}`);
   const isGary = product.slug === 'gary4juce';
+  // Paid products keep their downloads behind the pay-or-not choice (/get).
+  const paid = Boolean(product.stripeLookupKey);
 
   return (
     <article>
@@ -80,10 +80,10 @@ export default async function ProductPage({ params, searchParams }: Props) {
           </div>
 
           {/* Narrow screens: the side column stacks under everything else, which
-              put the pay button several screens down. Show it here instead. */}
-          {product.stripeLookupKey && (
+              would put the button several screens down. Show it here instead. */}
+          {paid && (
             <div className="mt-8 lg:hidden">
-              <PayWhatYouWant product={product} status={checkout} />
+              <GetItCard product={product} />
             </div>
           )}
 
@@ -127,37 +127,31 @@ export default async function ProductPage({ params, searchParams }: Props) {
 
         {/* ---- get it ---- */}
         <aside className="min-w-0 space-y-8 lg:sticky lg:top-[calc(var(--header-h)+1rem)]">
-          {product.stripeLookupKey && (
+          {paid ? (
             <div className="hidden lg:block">
-              <PayWhatYouWant product={product} status={checkout} />
+              <GetItCard product={product} />
             </div>
-          )}
-
-          <section aria-labelledby="download">
-            <h2 id="download" className="loud text-3xl">
-              download
-            </h2>
-            <p className="mb-5 mt-1 text-sm text-ash">
-              {product.stripeLookupKey ? (
-                'free to download either way. these are the latest releases on github.'
-              ) : (
-                <>
-                  free. these are the latest releases on github. if it’s useful to you,{' '}
-                  <a href={SPONSORS_URL} target="_blank" rel="noopener noreferrer" className="link">
-                    sponsor the patch on github
-                  </a>
-                  .
-                </>
-              )}
-            </p>
-            {product.warning && (
-              <p className="sketch sketch-quiet mb-5 px-4 py-3 text-sm leading-relaxed text-paper/90">
-                <span className="label mb-1 block text-patch">heads up</span>
-                {product.warning}
+          ) : (
+            <section aria-labelledby="download">
+              <h2 id="download" className="loud text-3xl">
+                download
+              </h2>
+              <p className="mb-5 mt-1 text-sm text-ash">
+                free. these are the latest releases on github. if it’s useful to you,{' '}
+                <a href={SPONSORS_URL} target="_blank" rel="noopener noreferrer" className="link">
+                  sponsor the patch on github
+                </a>
+                .
               </p>
-            )}
-            <Downloads product={product} />
-          </section>
+              {product.warning && (
+                <p className="sketch sketch-quiet mb-5 px-4 py-3 text-sm leading-relaxed text-paper/90">
+                  <span className="label mb-1 block text-patch">heads up</span>
+                  {product.warning}
+                </p>
+              )}
+              <Downloads product={product} />
+            </section>
+          )}
 
           {isGary && <BackendStatus />}
 
