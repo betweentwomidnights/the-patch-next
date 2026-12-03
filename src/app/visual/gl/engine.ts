@@ -168,15 +168,14 @@ function program(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgr
   return prog;
 }
 
-export function createGlEngine(canvas: HTMLCanvasElement): Engine | null {
+export function createGlEngine(canvas: HTMLCanvasElement): Engine {
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: true });
-  if (!gl) return null;
+  if (!gl) throw new Error('not available (graphics acceleration off or blocked?)');
   const small = window.matchMedia('(pointer: coarse)').matches || Math.min(window.innerWidth, window.innerHeight) < 600;
   try {
     return new GlEngine(gl, small ? 28_000 : 64_000);
   } catch (err) {
-    console.warn('[visual] webgl2 engine failed:', err);
-    return null;
+    throw new Error(`engine failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
@@ -198,10 +197,17 @@ class GlEngine implements Engine {
   private kickSlot = 0;
   private lastSeed = -1;
   private lastKick = 0;
+  private disposed = false;
+  private lostHandler: ((reason: string) => void) | null = null;
+  private onContextLost = (e: Event) => {
+    e.preventDefault();
+    if (!this.disposed) this.lostHandler?.('webgl2 context lost');
+  };
   private u: Record<string, WebGLUniformLocation | null> = {};
   private g: Record<string, WebGLUniformLocation | null> = {};
 
   constructor(gl: WebGL2RenderingContext, count: number) {
+    (gl.canvas as HTMLCanvasElement).addEventListener('webglcontextlost', this.onContextLost);
     this.gl = gl;
     this.particleCount = count;
     this.active = count;
@@ -346,8 +352,18 @@ class GlEngine implements Engine {
     gl.bindVertexArray(null);
   }
 
+  onLost(handler: (reason: string) => void): void {
+    this.lostHandler = handler;
+  }
+
+  loseForTesting(): void {
+    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+
   dispose(): void {
+    this.disposed = true;
     const gl = this.gl;
+    (gl.canvas as HTMLCanvasElement).removeEventListener('webglcontextlost', this.onContextLost);
     gl.deleteBuffer(this.ballBuf);
     gl.deleteBuffer(this.targetBuf);
     gl.deleteBuffer(this.colorBuf);

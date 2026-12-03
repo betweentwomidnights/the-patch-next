@@ -2,24 +2,30 @@
 
 import { useEffect, useRef } from 'react';
 import { setStageStatus } from './stage';
+import { showInkNote } from './inkNote';
 
 /**
  * The ink: one canvas over the whole site that never unmounts, so it carries
  * across page navigations. It ignores the pointer (links under it still work)
  * and sits above page content but below the header and the radio dock.
  *
+ * React only renders an empty holder; the controller creates the canvas
+ * inside it, because recovering from a lost GPU (or falling back from WebGPU
+ * to WebGL) needs a brand new canvas.
+ *
  * The engine is loaded after the page is interactive, and not at all for
  * people who ask for reduced motion; pages must look right without it.
  */
 export default function VisualLayer() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    const host = hostRef.current;
+    if (!host) return;
     setStageStatus({ engine: 'pending', formedAt: null });
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setStageStatus({ engine: 'none' });
+      showInkNote('ink off: your system asks for reduced motion.');
       return;
     }
 
@@ -28,7 +34,7 @@ export default function VisualLayer() {
     const boot = async () => {
       const { VisualController } = await import('./controller');
       if (cancelled) return;
-      const controller = new VisualController(canvas);
+      const controller = new VisualController(host);
       const ok = await controller.start();
       if (cancelled || !ok) {
         controller.stop();
@@ -46,5 +52,5 @@ export default function VisualLayer() {
     };
   }, []);
 
-  return <canvas ref={canvasRef} aria-hidden="true" className="ink-canvas pointer-events-none fixed left-0 top-0 z-30 w-full" />;
+  return <div ref={hostRef} aria-hidden="true" />;
 }
