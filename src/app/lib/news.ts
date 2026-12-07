@@ -23,6 +23,15 @@ export interface NewsComparison {
   rows: { label: string; before: Range; after: Range }[];
 }
 
+const TOUR_ICONS = ['pencil', 'audio-lines', 'circle-dot', 'grid-2x2', 'plus', 'waves', 'download'] as const;
+type TourIcon = (typeof TOUR_ICONS)[number];
+
+export interface NewsTour {
+  title: string;
+  slides: { label: string; detail: string; icon: TourIcon }[];
+  caption?: string;
+}
+
 interface NewsPost {
   date: string;
   title: string;
@@ -30,6 +39,7 @@ interface NewsPost {
   summary?: string;
   diagram?: NewsDiagram;
   comparison?: NewsComparison;
+  tour?: NewsTour;
 }
 
 interface NewsDay {
@@ -123,6 +133,23 @@ function parseComparison(raw: unknown): NewsComparison | undefined {
   return { title: raw.title, caption: raw.caption, unit: raw.unit, url: raw.url, axis: raw.axis, rows };
 }
 
+function isTourIcon(icon: unknown): icon is TourIcon {
+  return typeof icon === 'string' && TOUR_ICONS.some(allowed => allowed === icon);
+}
+
+function parseTour(raw: unknown): NewsTour | undefined {
+  if (!isRecord(raw) || !isText(raw.title, 80) || !Array.isArray(raw.slides) ||
+      raw.slides.length < 2 || raw.slides.length > 7 ||
+      (raw.caption !== undefined && !isText(raw.caption, 220))) return;
+
+  const slides: NewsTour['slides'] = [];
+  for (const slide of raw.slides) {
+    if (!isRecord(slide) || !isText(slide.label, 60) || !isText(slide.detail, 150) || !isTourIcon(slide.icon)) return;
+    slides.push({ label: slide.label, detail: slide.detail, icon: slide.icon });
+  }
+  return { title: raw.title, slides, caption: raw.caption };
+}
+
 function parseFeed(raw: unknown): NewsFeed {
   if (!isRecord(raw) || raw.version !== 1 || !isRecord(raw.days) || !Array.isArray(raw.posts)) {
     throw new Error('invalid patch news index');
@@ -150,7 +177,10 @@ function parseFeed(raw: unknown): NewsFeed {
     postDates.add(post.date);
     // A missing or malformed summary is skipped rather than failing the feed.
     const summary = isText(post.summary, 200) ? post.summary.trim() : undefined;
-    return { date: post.date, title: post.title, summary, diagram: parseDiagram(post.diagram), comparison: parseComparison(post.comparison) };
+    return {
+      date: post.date, title: post.title, summary,
+      diagram: parseDiagram(post.diagram), comparison: parseComparison(post.comparison), tour: parseTour(post.tour),
+    };
   });
   if (Object.entries(days).some(([date, day]) => day.status === 'posted' && !postDates.has(date))) {
     throw new Error('missing news post');
