@@ -32,6 +32,13 @@ export interface NewsTour {
   caption?: string;
 }
 
+export interface NewsKit {
+  title: string;
+  pads: string[];
+  folders: string[];
+  caption: string;
+}
+
 interface NewsPost {
   date: string;
   title: string;
@@ -40,6 +47,7 @@ interface NewsPost {
   diagram?: NewsDiagram;
   comparison?: NewsComparison;
   tour?: NewsTour;
+  kit?: NewsKit;
 }
 
 interface NewsDay {
@@ -150,6 +158,15 @@ function parseTour(raw: unknown): NewsTour | undefined {
   return { title: raw.title, slides, caption: raw.caption };
 }
 
+function parseKit(raw: unknown): NewsKit | undefined {
+  if (!isRecord(raw) || !isText(raw.title, 80) || !isText(raw.caption, 220) ||
+      !Array.isArray(raw.pads) || raw.pads.length !== 8 || !raw.pads.every(pad => isText(pad, 24)) ||
+      !Array.isArray(raw.folders) || raw.folders.length < 1 || raw.folders.length > 5 ||
+      !raw.folders.every(folder => isText(folder, 40))) return;
+
+  return { title: raw.title, pads: raw.pads, folders: raw.folders, caption: raw.caption };
+}
+
 function parseFeed(raw: unknown): NewsFeed {
   if (!isRecord(raw) || raw.version !== 1 || !isRecord(raw.days) || !Array.isArray(raw.posts)) {
     throw new Error('invalid patch news index');
@@ -180,6 +197,7 @@ function parseFeed(raw: unknown): NewsFeed {
     return {
       date: post.date, title: post.title, summary,
       diagram: parseDiagram(post.diagram), comparison: parseComparison(post.comparison), tour: parseTour(post.tour),
+      kit: parseKit(post.kit),
     };
   });
   if (Object.entries(days).some(([date, day]) => day.status === 'posted' && !postDates.has(date))) {

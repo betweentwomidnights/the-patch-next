@@ -1,5 +1,5 @@
-import { AudioLines, CircleDot, Download, Grid2X2, Pencil, Plus, Waves } from 'lucide-react';
-import { newsDate, type NewsComparison, type NewsDiagram, type NewsTour } from '../../lib/news';
+import { AudioLines, CircleDot, Download, FolderClosed, Grid2X2, Pencil, Plus, Waves } from 'lucide-react';
+import { newsDate, type NewsComparison, type NewsDiagram, type NewsKit, type NewsTour } from '../../lib/news';
 
 function inlineLinks(line: string) {
   return line.split(/(\[[^\]\n]+\]\(https:\/\/github\.com\/[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+[^\s()]*\))/g)
@@ -101,8 +101,41 @@ function TourGraphic({ tour }: { tour: NewsTour }) {
   );
 }
 
-export default function NewsPost({ date, markdown, diagram, comparison, tour }: {
-  date: string; markdown: string; diagram?: NewsDiagram; comparison?: NewsComparison; tour?: NewsTour;
+function KitGraphic({ kit }: { kit: NewsKit }) {
+  return (
+    <figure aria-label={kit.title} className="mt-7 max-w-prose border-t border-paper/20 pt-5">
+      <p className="loud text-3xl">{kit.title}</p>
+      <div className="mt-4 grid gap-3 min-[520px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="rounded-sm border border-paper/20 bg-ink/50 p-3">
+          <p className="mb-2 text-sm text-paper">saved pads</p>
+          <ol aria-label="sample pads" role="list" className="grid grid-cols-4 gap-1.5">
+            {kit.pads.map((pad, index) => (
+              <li key={pad + index} className="min-w-0 rounded-sm border border-patch/30 bg-patch/10 p-1.5">
+                <span className="label block text-patch">{index + 1}</span>
+                <span className="block break-words text-xs text-paper">{pad}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="rounded-sm border border-paper/20 bg-ink/50 p-3">
+          <p className="mb-2 text-sm text-paper">one-shot library</p>
+          <ul aria-label="example sample folders" role="list" className="space-y-1.5">
+            {kit.folders.map((folder, index) => (
+              <li key={folder + index} className="flex items-center gap-2 text-xs text-ash">
+                <FolderClosed aria-hidden="true" className="h-4 w-4 shrink-0 text-paper/70" />
+                <span className="min-w-0 break-words">{folder}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <figcaption className="mt-3 text-sm text-ash">{kit.caption}</figcaption>
+    </figure>
+  );
+}
+
+export default function NewsPost({ date, markdown, diagram, comparison, tour, kit }: {
+  date: string; markdown: string; diagram?: NewsDiagram; comparison?: NewsComparison; tour?: NewsTour; kit?: NewsKit;
 }) {
   // The feed uses plain Markdown paragraphs and inline GitHub links.
   return (
@@ -115,6 +148,7 @@ export default function NewsPost({ date, markdown, diagram, comparison, tour }: 
       </div>
       {diagram && <ProjectDiagram diagram={diagram} />}
       {comparison && <ComparisonChart comparison={comparison} />}
+      {kit && <KitGraphic kit={kit} />}
       {tour && <TourGraphic tour={tour} />}
     </>
   );
