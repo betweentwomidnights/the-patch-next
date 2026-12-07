@@ -1,4 +1,5 @@
-import { newsDate, type NewsComparison, type NewsDiagram } from '../../lib/news';
+import { AudioLines, CircleDot, Download, Grid2X2, Pencil, Plus, Waves } from 'lucide-react';
+import { newsDate, type NewsComparison, type NewsDiagram, type NewsTour } from '../../lib/news';
 
 function inlineLinks(line: string) {
   return line.split(/(\[[^\]\n]+\]\(https:\/\/github\.com\/[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+[^\s()]*\))/g)
@@ -67,8 +68,41 @@ function ComparisonChart({ comparison }: { comparison: NewsComparison }) {
   );
 }
 
-export default function NewsPost({ date, markdown, diagram, comparison }: {
-  date: string; markdown: string; diagram?: NewsDiagram; comparison?: NewsComparison;
+const tourIcons = {
+  pencil: Pencil,
+  'audio-lines': AudioLines,
+  'circle-dot': CircleDot,
+  'grid-2x2': Grid2X2,
+  plus: Plus,
+  waves: Waves,
+  download: Download,
+};
+
+function TourGraphic({ tour }: { tour: NewsTour }) {
+  return (
+    <figure aria-label={tour.title} className="mt-7 max-w-prose border-t border-paper/20 pt-5">
+      <p className="loud text-3xl">{tour.title}</p>
+      <ol role="list" className="mt-4 grid gap-2 min-[480px]:grid-cols-2">
+        {tour.slides.map(({ label, detail, icon }, index) => {
+          const Icon = tourIcons[icon];
+          return (
+            <li key={label + index} className="flex items-start gap-3 rounded-sm border border-paper/20 bg-ink/50 px-3 py-3">
+              <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-patch" />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-paper">{label}</p>
+                <p className="mt-1 text-xs leading-relaxed text-ash">{detail}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {tour.caption && <figcaption className="mt-3 text-sm text-ash">{tour.caption}</figcaption>}
+    </figure>
+  );
+}
+
+export default function NewsPost({ date, markdown, diagram, comparison, tour }: {
+  date: string; markdown: string; diagram?: NewsDiagram; comparison?: NewsComparison; tour?: NewsTour;
 }) {
   // The feed uses plain Markdown paragraphs and inline GitHub links.
   return (
@@ -81,6 +115,7 @@ export default function NewsPost({ date, markdown, diagram, comparison }: {
       </div>
       {diagram && <ProjectDiagram diagram={diagram} />}
       {comparison && <ComparisonChart comparison={comparison} />}
+      {tour && <TourGraphic tour={tour} />}
     </>
   );
 }
