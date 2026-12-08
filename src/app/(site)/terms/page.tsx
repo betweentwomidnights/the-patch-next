@@ -46,6 +46,13 @@ export default function TermsPage() {
           bug-free or fit your particular use, and we aren&apos;t liable for problems that come from using it.
         </li>
         <li>gary&apos;s remote backend is best effort. sometimes it&apos;s down or busy, and we don&apos;t store your input audio or outputs.</li>
+        <li>
+          the gary4beatbox app has{' '}
+          <Link href="/terms/gary4beatbox" className="link">
+            its own terms
+          </Link>
+          .
+        </li>
       </ul>
 
       <H>paying what you want</H>
