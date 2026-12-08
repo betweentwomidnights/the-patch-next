@@ -4,110 +4,96 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>privacy policy - gary4beatbox</title>
+    <meta name="description" content="what the gary4beatbox app collects (not much) and who else is involved.">
+    <!--
+      Keep this true to what the android and ios apps do. If either app starts
+      collecting or sending anything new (or the points system / google sign-in
+      comes back), update this page and /terms/gary4beatbox together.
+      Served by nginx from /var/www/static: after merging, on the VM run
+      sudo rsync -a infra/www/static/ /var/www/static/
+    -->
     <style>
+        :root { color-scheme: dark; }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            line-height: 1.6;
-            max-width: 800px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            line-height: 1.65;
+            max-width: 720px;
             margin: 0 auto;
-            padding: 20px;
-            background: #f5f5f5;
-            color: #333;
+            padding: 32px 16px 64px;
+            background: #050505;
+            color: #e8e4dc;
         }
-        .container {
-            background: white;
-            padding: 30px;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        h1, h2 {
-            font-size: 2em;
-            margin-bottom: 1em;
-        }
-        h2 {
-            font-size: 1.5em;
-            margin-top: 1.5em;
-        }
-        a {
-            color: #666;
-            text-decoration: underline;
-        }
-        .contact {
-            margin-top: 2em;
-            padding-top: 1em;
-            border-top: 1px solid #eee;
-        }
+        h1 { font-size: 2em; margin: 0 0 0.2em; }
+        h2 { font-size: 1.3em; margin-top: 2em; }
+        a { color: #e8e4dc; text-decoration: underline; text-underline-offset: 3px; }
+        a:hover { color: #f90000; }
+        ul { padding-left: 1.2em; }
+        li { margin-bottom: 0.5em; }
+        .date { color: #8a857c; font-size: 0.9em; }
+        .stores { margin-top: 1.5em; }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>privacy policy</h1>
-        
-        <p>yo, this is the official privacy policy for gary4beatbox, developed by the collabage patch.</p>
-        
-        <p>find us on:<br>
-        <a href="https://play.google.com/store/apps/details?id=com.gary4beatbox">google play store</a><br>
-        <a href="https://apps.apple.com/us/app/gary4beatbox/id6736522400">apple app store</a></p>
+    <h1>privacy policy</h1>
+    <p class="date">gary4beatbox · last updated december 8, 2026</p>
 
-        <h2>the basics</h2>
-        <p>look, we keep things simple with your data. we only collect what we absolutely need to make gary work for you. here's what's up:</p>
+    <p>this is the privacy policy for gary4beatbox, the app made by the collabage patch, inc., on
+    <a href="https://play.google.com/store/apps/details?id=com.gary4beatbox">google play</a> and the
+    <a href="https://apps.apple.com/us/app/gary4beatbox/id6736522400">app store</a>.
+    we don't want your data; that would be too much work. there are no accounts, no sign-in, and no analytics in the app.</p>
 
-        <h2>user points & google sign-in</h2>
-        <p>if you choose to sign in with google (totally optional btw), we'll store:</p>
-        <ul>
-            <li>your google email address (just to sync your points across devices)</li>
-            <li>your user points balance</li>
-        </ul>
-        <p>that's literally it. we don't snoop around in your google account or collect any other info. you can use the app without signing in - we'll just store your points locally on your device instead.</p>
+    <h2>your audio</h2>
+    <ul>
+        <li><strong>the microphone.</strong> the app asks for it so you can record. it only listens while you're recording.</li>
+        <li><strong>on your phone.</strong> your recordings, takes, pads and settings are saved on your device. some things,
+            like splitting a track into stems, run entirely on your phone.</li>
+        <li><strong>our backend.</strong> when you generate, the app sends the audio you picked and your settings (model,
+            prompt and so on) to our server at g4l.thecollabagepatch.com, which makes the result and sends it back.
+            we don't keep your input audio or outputs, and we don't train models on them.</li>
+        <li><strong>a different server.</strong> settings let you point the app at another server. if you do, your audio
+            goes there instead, under whatever that server does with it.</li>
+        <li><strong>sharing.</strong> if you share or export something, it goes wherever you choose to send it.</li>
+    </ul>
 
-        <h2>ads</h2>
-        <p>gary's gotta eat computers to keep making those grungy beats, so we have some ads powered by google admob. you can disable them in settings if you're not about that life.</p>
+    <h2>what our servers see</h2>
+    <p>like any server, ours log requests: your IP address, the time, and what was asked for. the app also checks whether
+    the backend is up and which models it has. we only use this to keep things running and secure.</p>
 
-        <p>the boring but necessary details about ads - google admob might collect some basic stuff like:</p>
-        <ul>
-            <li>device identifiers (to show relevant ads)</li>
-            <li>basic usage data (to know when to show ads)</li>
-            <li>ad interaction data (to know if the ads are doing their thing)</li>
-        </ul>
+    <h2>ads: google admob</h2>
+    <p>gary's gotta eat computers, so the app shows ads from google admob. you can turn them off in settings, for free.
+    while ads are on, admob may collect things like device identifiers, your IP address and how you interact with ads,
+    under <a href="https://policies.google.com/privacy">google's privacy policy</a> (see also
+    <a href="https://policies.google.com/technologies/partner-sites">how google uses data from apps that use its services</a>).</p>
+    <ul>
+        <li>on android, the app only asks admob for non-personalized ads.</li>
+        <li>on iphone, the app never asks permission to track you, so admob can't use apple's advertising identifier.</li>
+    </ul>
 
-        <h2>how we handle your data</h2>
-        <p>we take your privacy seriously (even if we don't write seriously). here's how we handle your data:</p>
-        <ul>
-            <li>your email is only used for points syncing - nothing else</li>
-            <li>we use industry-standard security to protect your data</li>
-            <li>we never sell your data or share it with third parties (except the necessary ad stuff with google admob)</li>
-            <li>ad data isn't linked to your identity - we keep that separate</li>
-        </ul>
+    <h2>other services</h2>
+    <ul>
+        <li>the app downloads some of its on-device models from <a href="https://huggingface.co/thepatch">hugging face</a>,
+            which sees that download like any other.</li>
+        <li>google play and the app store handle installs and updates, under their own policies. on iphone, the app asks the
+            app store whether there's a newer version.</li>
+        <li>links to our discord, github and website open those sites, under their own policies.</li>
+    </ul>
 
-        <h2>data retention & deletion</h2>
-        <p>here's what happens to your data:</p>
-        <ul>
-            <li>if you delete your account, we'll remove your email and points data right away</li>
-            <li>if you stop using the app, we'll keep your points data for a year (in case you come back), then delete it</li>
-            <li>for the ad data that google admob collects, they handle all the retention according to their policies</li>
-        </ul>
+    <h2>points and google sign-in (switched off)</h2>
+    <p>earlier versions let you sign in with google to sync a points balance between devices. that's switched off, and the
+    app doesn't ask for your google account anymore. if you signed in back then, we may still have your email address and
+    points balance; email us and we'll delete them.</p>
 
-        <h2>your choices</h2>
-        <p>you're in control:</p>
-        <ul>
-            <li>use the app without google sign-in - totally cool</li>
-            <li>turn off ads in settings - we get it</li>
-        </ul>
+    <h2>kids</h2>
+    <p>gary4beatbox isn't made for children under 13, and we don't knowingly collect anything from them.</p>
 
-        <h2>third party services</h2>
-        <p>we only use two google services:</p>
-        <ul>
-            <li>google sign-in (optional) - check out their <a href="https://policies.google.com/privacy">privacy policy</a></li>
-            <li>google admob for ads - same <a href="https://policies.google.com/privacy">privacy policy</a></li>
-        </ul>
+    <h2>your data, your call</h2>
+    <p>we don't sell or share personal information. to ask what we have about you, or to have it deleted, email
+    <a href="mailto:kev@thecollabagepatch.com">kev@thecollabagepatch.com</a>. to remove everything on your phone,
+    delete the app.</p>
 
-        <div class="contact">
-            <h2>hit us up</h2>
-            <p>got questions about privacy? reach out to us at:<br>
-            email: kev@thecollabagepatch.com</p>
-        </div>
-
-        <p><small>last updated: february 15, 2025</small></p>
-    </div>
+    <h2>changes</h2>
+    <p>if this changes, we'll update this page and the date at the top. see also the
+    <a href="/terms/gary4beatbox">gary4beatbox terms</a> and the
+    <a href="/privacy">privacy policy for thecollabagepatch.com</a>.</p>
 </body>
 </html>
