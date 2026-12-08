@@ -7,7 +7,9 @@ export const metadata: Metadata = {
 };
 
 // Linked from the app's Google Play listing. Keep this true to what the app
-// does: if it starts collecting, charging for, or sending anything new,
+// does: if it starts collecting, charging for, or sending anything new (the
+// points system and google sign-in are switched off for now; add them back here
+// if they return),
 // update this page (and /privacy-policy.html) in the same change.
 const UPDATED = 'december 8, 2026';
 const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
@@ -75,24 +77,10 @@ export default function Gary4beatboxTermsPage() {
         </li>
       </ul>
 
-      <H>ads, points and google sign-in</H>
-      <ul className="mt-4 list-disc space-y-2 pl-5">
-        <li>
-          the app shows ads from google admob to help pay for the backend. you can turn them off in settings, for free.
-        </li>
-        <li>
-          watching some ads earns points or an ad-free stretch. points have no cash value: you can&apos;t buy, sell,
-          trade or cash them out, and we may change how they work or reset them.
-        </li>
-        <li>
-          signing in with google is optional and only used to keep your points in sync between devices. what that
-          involves is in the{' '}
-          <a href="/privacy-policy.html" className="link">
-            gary4beatbox privacy policy
-          </a>
-          .
-        </li>
-      </ul>
+      <H>ads</H>
+      <p className="mt-4">
+        the app shows ads from google admob to help pay for the backend. you can turn them off in settings, for free.
+      </p>
 
       <H>the app itself</H>
       <ul className="mt-4 list-disc space-y-2 pl-5">
