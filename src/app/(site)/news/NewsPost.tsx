@@ -1,5 +1,6 @@
+import Image from 'next/image';
 import { AudioLines, CircleDot, Download, FolderClosed, Grid2X2, Pencil, Plus, Waves } from 'lucide-react';
-import { newsDate, type NewsComparison, type NewsDiagram, type NewsKit, type NewsTour } from '../../lib/news';
+import { newsDate, type NewsComparison, type NewsDiagram, type NewsKit, type NewsTour, type NewsVideo } from '../../lib/news';
 
 function inlineLinks(line: string) {
   return line.split(/(\[[^\]\n]+\]\(https:\/\/github\.com\/[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+[^\s()]*\))/g)
@@ -134,8 +135,8 @@ function KitGraphic({ kit }: { kit: NewsKit }) {
   );
 }
 
-export default function NewsPost({ date, markdown, diagram, comparison, tour, kit }: {
-  date: string; markdown: string; diagram?: NewsDiagram; comparison?: NewsComparison; tour?: NewsTour; kit?: NewsKit;
+export default function NewsPost({ date, markdown, diagram, comparison, tour, kit, videos }: {
+  date: string; markdown: string; diagram?: NewsDiagram; comparison?: NewsComparison; tour?: NewsTour; kit?: NewsKit; videos?: NewsVideo[];
 }) {
   // The feed uses plain Markdown paragraphs and inline GitHub links.
   return (
@@ -146,6 +147,16 @@ export default function NewsPost({ date, markdown, diagram, comparison, tour, ki
           <p key={index}>{inlineLinks(paragraph.replace(/\r?\n/g, ' '))}</p>
         ))}
       </div>
+      {videos?.map(({ id, title }) => (
+        <a key={id} href={`https://www.youtube.com/watch?v=${id}`}
+          className="group mt-7 block max-w-md overflow-hidden rounded-sm border border-paper/20 hover:border-patch">
+          <Image src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" width={480} height={360} unoptimized
+            className="aspect-video w-full object-cover" />
+          <span className="block px-3 py-2 text-paper group-hover:text-patch">
+            {title} <span className="block text-sm text-ash">watch on youtube</span>
+          </span>
+        </a>
+      ))}
       {diagram && <ProjectDiagram diagram={diagram} />}
       {comparison && <ComparisonChart comparison={comparison} />}
       {kit && <KitGraphic kit={kit} />}
