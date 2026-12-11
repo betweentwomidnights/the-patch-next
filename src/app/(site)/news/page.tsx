@@ -79,7 +79,7 @@ export default async function NewsPage() {
               <Link href={`/news/${latest.date}`} className="hover:text-patch">{latest.title}</Link>
             </h2>
             {latest.summary && <p className="mb-3 max-w-prose text-lg leading-snug text-paper">{latest.summary}</p>}
-            {markdown ? <NewsPost date={latest.date} markdown={markdown} diagram={latest.diagram} comparison={latest.comparison} tour={latest.tour} kit={latest.kit} /> : (
+            {markdown ? <NewsPost date={latest.date} markdown={markdown} diagram={latest.diagram} comparison={latest.comparison} tour={latest.tour} kit={latest.kit} videos={latest.videos} /> : (
               <p className="mt-4 text-ash">couldn’t load this update. <a className="link" href={`${NEWS_REPO}/blob/main/posts/${latest.date}.md`}>read it on github</a>.</p>
             )}
           </article>

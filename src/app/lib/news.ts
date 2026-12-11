@@ -39,7 +39,13 @@ export interface NewsKit {
   caption: string;
 }
 
+export interface NewsVideo {
+  id: string;
+  title: string;
+}
+
 interface NewsPost {
+  videos?: NewsVideo[];
   date: string;
   title: string;
   /** One plain sentence anyone could follow, even someone who's never used gary. Optional. */
@@ -167,6 +173,18 @@ function parseKit(raw: unknown): NewsKit | undefined {
   return { title: raw.title, pads: raw.pads, folders: raw.folders, caption: raw.caption };
 }
 
+function parseVideos(raw: unknown): NewsVideo[] | undefined {
+  if (!Array.isArray(raw)) return;
+  const videos = new Map<string, NewsVideo>();
+  for (const video of raw) {
+    if (isRecord(video) && typeof video.id === 'string' && video.id.length === 11 &&
+        /^[A-Za-z0-9_-]{11}$/.test(video.id) && isText(video.title, 100)) {
+      videos.set(video.id, { id: video.id, title: video.title.trim() });
+    }
+  }
+  return videos.size ? Array.from(videos.values()) : undefined;
+}
+
 function parseFeed(raw: unknown): NewsFeed {
   if (!isRecord(raw) || raw.version !== 1 || !isRecord(raw.days) || !Array.isArray(raw.posts)) {
     throw new Error('invalid patch news index');
@@ -197,7 +215,7 @@ function parseFeed(raw: unknown): NewsFeed {
     return {
       date: post.date, title: post.title, summary,
       diagram: parseDiagram(post.diagram), comparison: parseComparison(post.comparison), tour: parseTour(post.tour),
-      kit: parseKit(post.kit),
+      kit: parseKit(post.kit), videos: parseVideos(post.videos),
     };
   });
   if (Object.entries(days).some(([date, day]) => day.status === 'posted' && !postDates.has(date))) {
