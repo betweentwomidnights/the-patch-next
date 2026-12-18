@@ -11,6 +11,7 @@ const nextConfig = {
   // (307) on purpose, so browsers don't cache it forever.
   async redirects() {
     return [
+      { source: '/software', destination: '/products', permanent: true },
       { source: '/support', destination: 'https://github.com/sponsors/betweentwomidnights', permanent: false },
     ];
   },

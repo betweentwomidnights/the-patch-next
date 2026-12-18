@@ -31,7 +31,7 @@ export default async function Downloads({ product, path }: { product: Product; p
             <h3 className="font-bold">{channel.label}</h3>
             {release && (
               <a href={release.url} target="_blank" rel="noopener noreferrer" className="label hover:text-paper">
-                {release.tag}
+                {release.version}
                 {formatDate(release.publishedAt) && ` · ${formatDate(release.publishedAt)}`} · release notes
               </a>
             )}
@@ -59,7 +59,7 @@ export default async function Downloads({ product, path }: { product: Product; p
           ) : (
             <p className="sketch sketch-quiet px-4 py-3 text-sm text-ash">
               couldn’t load this release right now.{' '}
-              <a href={`${repoUrl(channel.repo)}/releases`} target="_blank" rel="noopener noreferrer" className="link text-paper">
+              <a href={channel.releasesUrl ?? `${repoUrl(channel.repo)}/releases`} target="_blank" rel="noopener noreferrer" className="link text-paper">
                 get it from github releases
               </a>
               .

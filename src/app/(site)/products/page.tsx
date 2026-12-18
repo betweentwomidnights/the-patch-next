@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { ExternalLink } from 'lucide-react';
 import { products, type Product } from '../../lib/catalog';
 import { communityRepos } from '../../lib/communityRepos';
-import { getLatestTag } from '../../lib/github';
+import { getLatestVersion } from '../../lib/github';
 import LazyVideo from '../../components/media/LazyVideo';
 import SoftwareCopy from '../../components/site/SoftwareCopy';
 import { cn } from '../../lib/utils';
@@ -33,8 +33,8 @@ function Media({ product }: { product: Product }) {
 }
 
 export default async function ProductsPage() {
-  const tags = await Promise.all(products.map((p) => getLatestTag(p)));
-  const tagOf = (p: Product) => p.version ?? tags[products.indexOf(p)];
+  const versions = await Promise.all(products.map((p) => getLatestVersion(p)));
+  const versionOf = (p: Product) => p.version ?? versions[products.indexOf(p)];
   const main = products.filter((p) => !p.experimental);
   const experiments = products.filter((p) => p.experimental);
 
@@ -50,7 +50,7 @@ export default async function ProductsPage() {
                   <Link href={`/products/${p.slug}`} className="after:absolute after:inset-0">{p.name}</Link>
                 )}
               </h2>
-              {tagOf(p) && <span className="label shrink-0">{tagOf(p)}</span>}
+              {versionOf(p) && <span className="label shrink-0">{versionOf(p)}</span>}
             </div>
             <p className="mt-2 text-paper/90"><SoftwareCopy>{p.tagline}</SoftwareCopy></p>
             {p.stores?.length ? (
