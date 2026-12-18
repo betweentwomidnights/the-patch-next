@@ -56,7 +56,7 @@ export const models: Model[] = [
     name: 'darius',
     source: 'magenta-realtime',
     href: 'https://github.com/magenta/magenta-realtime',
-    does: '48 kHz continuations with style control',
+    does: 'MRT3 renders bass, drums, or other accompaniment onto your recording offline. MRT1 still does styled continuations.',
   },
 ];
 
