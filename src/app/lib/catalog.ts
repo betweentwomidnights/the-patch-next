@@ -149,7 +149,7 @@ export const products: Product[] = [
   },
   {
     slug: 'mrtiplug2demo',
-    name: 'MRTIPlug2Demo',
+    name: 'mrt3 iplug2',
     tagline: 'live accompaniment while you jam. standalone and VST3.',
     about: [
       'play guitar or send it any audio input, and MRTIPlug2Demo plays along in real time. use it on its own or in your DAW as a VST3.',
@@ -178,6 +178,7 @@ export const products: Product[] = [
       { match: /-macos-arm64\.zip$/i, label: 'macOS · standalone + VST3', hint: gpuHint.metal },
     ],
     related: [{ slug: 'gary4local', why: 'runs the darius service for live accompaniment' }],
+    experimental: true,
   },
   {
     slug: 'gary4beatbox',
