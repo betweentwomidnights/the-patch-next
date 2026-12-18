@@ -11,6 +11,10 @@ export interface ReleaseChannel {
   tag: RegExp;
   /** Allow prereleases (e.g. the ROCm builds). Stable channels leave this off. */
   prerelease?: boolean;
+  /** A matching release must have at least one of these packages. */
+  packageMatches?: (fileName: string, tag: string) => boolean;
+  displayVersion?: (tag: string) => string;
+  releasesUrl?: string;
   note?: string;
 }
 
@@ -51,6 +55,9 @@ const gpuHint = {
   vulkan: 'any gpu (nvidia, amd, intel)',
   metal: 'apple silicon',
 };
+
+const mrtPluginTag = /^mrtiplug2-v(\d+\.\d+\.\d+)$/;
+const mrtDemoPackage = /^MRTIPlug2Demo-(\d+\.\d+\.\d+)-(?:macos-arm64|win-(?:vst3|standalone)|windows-x64)\.zip$/i;
 
 export const products: Product[] = [
   {
@@ -139,6 +146,38 @@ export const products: Product[] = [
       { match: /win-cuda-standalone/i, label: 'windows · cuda · standalone', hint: gpuHint.cuda },
     ],
     experimental: true,
+  },
+  {
+    slug: 'mrtiplug2demo',
+    name: 'MRTIPlug2Demo',
+    tagline: 'live accompaniment while you jam. standalone and VST3.',
+    about: [
+      'play guitar or send it any audio input, and MRTIPlug2Demo plays along in real time. use it on its own or in your DAW as a VST3.',
+      'start the darius service in gary4local before you play. it runs the model while the app or plugin handles your input and accompaniment.',
+    ],
+    media: {
+      image: '/mrtiplug2demo/mrtiplug2demo.png',
+      alt: 'MRTIPlug2Demo connected to darius with drum style prompts',
+      square: true,
+    },
+    channels: [{
+      label: 'downloads',
+      repo: 'mrt.cpp',
+      tag: mrtPluginTag,
+      packageMatches(fileName, tag) {
+        const version = mrtPluginTag.exec(tag)?.[1];
+        return version !== undefined && mrtDemoPackage.exec(fileName)?.[1] === version;
+      },
+      displayVersion: tag => tag.replace(/^mrtiplug2-/, ''),
+      releasesUrl: `${repoUrl('mrt.cpp')}/releases?q=mrtiplug2&expanded=true`,
+    }],
+    assets: [
+      { match: /-win-vst3\.zip$/i, label: 'windows · VST3' },
+      { match: /-win-standalone\.zip$/i, label: 'windows · standalone' },
+      { match: /-windows-x64\.zip$/i, label: 'windows · x64' },
+      { match: /-macos-arm64\.zip$/i, label: 'macOS · standalone + VST3', hint: gpuHint.metal },
+    ],
+    related: [{ slug: 'gary4local', why: 'runs the darius service for live accompaniment' }],
   },
   {
     slug: 'gary4beatbox',
