@@ -2,11 +2,15 @@
 // Names are the plugin's nicknames; `source` is the open source project behind
 // each one. Keep this in step with the gary4juce README.
 
-export interface Model {
-  name: string;
+export interface ModelSource {
   source: string;
   href: string;
   does: string;
+}
+
+export interface Model extends ModelSource {
+  name: string;
+  alternate?: ModelSource;
 }
 
 export const models: Model[] = [
@@ -45,6 +49,11 @@ export const models: Model[] = [
     source: 'ACE-Step',
     href: 'https://github.com/ace-step/ACE-Step-1.5',
     does: 'stems, continuation, and remix/cover with lyrics',
+    alternate: {
+      source: 'ACE Music V1 Flash',
+      href: 'https://github.com/betweentwomidnights/acemusic.cpp',
+      does: 'create a song, or remix and continue from audio or a score. when a render has a score, edit it or drag it into your daw as midi.',
+    },
   },
   {
     name: 'terry',

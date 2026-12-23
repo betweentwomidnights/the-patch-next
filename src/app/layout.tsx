@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://thecollabagepatch.com'),
   title: 'the collabage patch · open source ai music tools',
   description:
-    'open source ai music tools for musicians. gary4juce puts eight music models and a stem separator inside your DAW. this is not suno.',
+    'open source ai music tools for musicians. gary4juce puts music models and a stem separator inside your DAW. this is not suno.',
   openGraph: {
     title: 'the collabage patch',
     description: 'open source ai music tools for musicians.',

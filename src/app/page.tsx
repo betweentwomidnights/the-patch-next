@@ -9,6 +9,7 @@ import DemoCarousel, { type Demo } from './components/media/DemoCarousel';
 import { models, stemSeparator } from './lib/models';
 import { products } from './lib/catalog';
 import SoftwareCopy from './components/site/SoftwareCopy';
+import ModelAlternate from './components/site/ModelAlternate';
 
 // Rendered with the waveform visualizer (gary-waveform-visualizer).
 const waveformDemos: Demo[] = [
@@ -90,7 +91,7 @@ export default function LandingPage() {
               gary4juce
             </h2>
             <p className="mt-4 max-w-prose text-base">
-              eight open source ai music models and a native stem separator, in a single vst. put it on your master, press
+              open source ai music models and a native stem separator in one plugin. put it on your master, press
               play, record some audio, and start iterating.
             </p>
             <p className="mt-3 max-w-prose text-ash">
@@ -129,6 +130,7 @@ export default function LandingPage() {
                     </a>
                   </div>
                   <p className="mt-0.5 hidden text-sm text-ash sm:block">{m.does}</p>
+                  {m.alternate && <ModelAlternate model={m.alternate} compact />}
                 </li>
               ))}
             </ul>
