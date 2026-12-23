@@ -10,6 +10,7 @@ import LazyVideo from '../../../components/media/LazyVideo';
 import DemoCarousel, { type Demo } from '../../../components/media/DemoCarousel';
 import BackendStatus from '../../../components/BackendStatus';
 import SoftwareCopy from '../../../components/site/SoftwareCopy';
+import ModelAlternate from '../../../components/site/ModelAlternate';
 
 export const dynamic = 'force-dynamic';
 
@@ -98,7 +99,7 @@ export default async function ProductPage({ params }: Props) {
             <>
               <section className="mt-12" aria-labelledby="models">
                 <h2 id="models" className="loud text-3xl">
-                  eight models and a stem separator
+                  models and a stem separator
                 </h2>
                 <ul className="mt-5 grid gap-x-8 sm:grid-cols-2">
                   {[...models, stemSeparator].map((m) => (
@@ -110,6 +111,7 @@ export default async function ProductPage({ params }: Props) {
                         </a>
                       </div>
                       <p className="mt-0.5 text-sm text-ash">{m.does}</p>
+                      {m.alternate && <ModelAlternate model={m.alternate} />}
                     </li>
                   ))}
                 </ul>

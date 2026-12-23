@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 const lines = [
   'gary used to be a max4live device with 3 models',
   'it was kinda a PITA to use...',
-  "now it's a vst/au with eight",
+  "now it's a vst/au",
   'fl studio, reaper, bitwig, ableton, logic',
   'even garageband users can play',
   'this is not suno',
