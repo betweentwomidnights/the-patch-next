@@ -13,6 +13,8 @@ export interface ReleaseChannel {
   prerelease?: boolean;
   /** A matching release must have at least one of these packages. */
   packageMatches?: (fileName: string, tag: string) => boolean;
+  /** A matching release must also have an eligible package for each pattern. */
+  requiredPackages?: readonly RegExp[];
   displayVersion?: (tag: string) => string;
   releasesUrl?: string;
   note?: string;
@@ -58,6 +60,14 @@ const gpuHint = {
 
 const mrtPluginTag = /^mrtiplug2-v(\d+\.\d+\.\d+)$/;
 const mrtDemoPackage = /^MRTIPlug2Demo-(\d+\.\d+\.\d+)-(?:macos-arm64|win-(?:vst3|standalone)|windows-x64)\.zip$/i;
+const mrt2KeysPackage = /^MRT2Keys-(\d+\.\d+\.\d+)-(?:macos-arm64|win-(?:cuda|vulkan)-(?:vst3|standalone))\.zip$/i;
+const mrt2KeysAssets: AssetRule[] = [
+  { match: /-win-cuda-vst3\.zip$/i, label: 'windows · cuda · VST3', hint: gpuHint.cuda },
+  { match: /-win-vulkan-vst3\.zip$/i, label: 'windows · vulkan · VST3', hint: gpuHint.vulkan },
+  { match: /-win-cuda-standalone\.zip$/i, label: 'windows · cuda · standalone', hint: gpuHint.cuda },
+  { match: /-win-vulkan-standalone\.zip$/i, label: 'windows · vulkan · standalone', hint: gpuHint.vulkan },
+  { match: /-macos-arm64\.zip$/i, label: 'macOS · standalone + VST3', hint: gpuHint.metal },
+];
 
 export const products: Product[] = [
   {
@@ -178,6 +188,34 @@ export const products: Product[] = [
       { match: /-macos-arm64\.zip$/i, label: 'macOS · standalone + VST3', hint: gpuHint.metal },
     ],
     related: [{ slug: 'gary4local', why: 'runs the darius service for live accompaniment' }],
+    experimental: true,
+  },
+  {
+    slug: 'mrt2keys',
+    name: 'mrt2keys',
+    tagline: 'play Magenta RealTime 2 from midi and blend styles as you go. standalone and VST3.',
+    about: [
+      'play from a midi keyboard or from a track in your daw. write up to four styles and blend them as you play. mrt2keys downloads the model for you.',
+      'run at 48 kHz on windows x64 or an Apple Silicon Mac with macOS 14 or newer. use one instance at a time. mac playback still needs testing.',
+    ],
+    media: {
+      image: '/mrt2keys/mrt2keys.png',
+      alt: 'the mrt2keys standalone editor with a style prompt and a piano keyboard',
+      square: true,
+    },
+    channels: [{
+      label: 'downloads',
+      repo: 'mrt.cpp',
+      tag: mrtPluginTag,
+      packageMatches(fileName, tag) {
+        const version = mrtPluginTag.exec(tag)?.[1];
+        return version !== undefined && mrt2KeysPackage.exec(fileName)?.[1] === version;
+      },
+      requiredPackages: mrt2KeysAssets.map(({ match }) => match),
+      displayVersion: tag => tag.replace(/^mrtiplug2-/, ''),
+      releasesUrl: `${repoUrl('mrt.cpp')}/releases?q=mrtiplug2&expanded=true`,
+    }],
+    assets: mrt2KeysAssets,
     experimental: true,
   },
   {
