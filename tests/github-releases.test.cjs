@@ -19,14 +19,14 @@ const repo = 'https://github.com/betweentwomidnights/mrt.cpp';
 const catalog = loadModule('catalog');
 const product = catalog.getProduct('mrtiplug2demo');
 
-function release(tag, day, files, flags = {}) {
+function release(tag, day, files, { repository = repo, ...flags } = {}) {
   return {
     tag_name: tag,
-    html_url: `${repo}/releases/tag/${tag}`,
+    html_url: `${repository}/releases/tag/${tag}`,
     published_at: `2026-12-${day}T12:00:00Z`,
     draft: false,
     prerelease: false,
-    assets: files.map(name => ({ name, size: 2048, browser_download_url: `${repo}/releases/download/${tag}/${name}` })),
+    assets: files.map(name => ({ name, size: 2048, browser_download_url: `${repository}/releases/download/${tag}/${name}` })),
     ...flags,
   };
 }
@@ -143,4 +143,58 @@ test('MRT2Keys uses the latest complete version-matched package set without chan
 
   const incompleteApi = loadReleases(async () => Response.json(newer));
   assert.equal(await incompleteApi.getLatestVersion(keys), null);
+});
+
+test('Gary4Local resolves Windows, Apple Silicon, and ROCm from their own eligible releases', async () => {
+  const gary = catalog.getProduct('gary4local');
+  const repository = 'https://github.com/betweentwomidnights/gary-localhost-installer';
+  const windows = release('v0.10.0', '29', [
+    'gary4local_0.10.0_x64-setup.exe',
+    'gary4local_0.10.0_x64-setup.exe.sig',
+    'gary4local_0.10.0_amd64.deb',
+    'gary4local-server-linux-x64-experimental.tar.gz',
+    'gary4local_0.10.0_macos-arm64.app.zip',
+    'gary4local_0.9.1_aarch64.dmg',
+  ], { repository });
+  const mac = release('v0.9.1', '25', [
+    'gary4local_0.9.1_aarch64.dmg',
+    'gary4local_0.9.1_aarch64.app.tar.gz',
+    'gary4local_0.9.1_macos-arm64.app.zip',
+    'BUILD-INFO-macos-arm64.json',
+    'gary4local_0.9.1_x64-setup.exe',
+    'gary4local_0.9.1_arm64.deb',
+  ], { repository });
+  const rocm = release('v0.7.4-rocm.1', '24', [
+    'gary4local-rocm_0.7.4-rocm.1_x64-setup.exe',
+    'gary4local-rocm_0.7.4-rocm.1_x64-setup.exe.sig',
+  ], { repository, prerelease: true });
+  const preview = release('v0.11.0', '30', [
+    'gary4local_0.11.0_x64-setup.exe',
+    'gary4local_0.11.0_aarch64.dmg',
+  ], { repository, prerelease: true });
+  const rocmTagWithoutPrerelease = release('v0.12.0-rocm.1', '30', [
+    'gary4local-rocm_0.12.0-rocm.1_x64-setup.exe',
+  ], { repository });
+
+  const pages = [];
+  const api = loadReleases(async url => {
+    const request = new URL(url);
+    assert.equal(request.pathname, '/repos/betweentwomidnights/gary-localhost-installer/releases');
+    const page = request.searchParams.get('page') ?? '1';
+    pages.push(page);
+    return page === '1'
+      ? Response.json([rocmTagWithoutPrerelease, preview, windows], { headers: { link: '<https://api.github.com/example?page=2>; rel="next"' } })
+      : Response.json([mac, rocm]);
+  });
+
+  const downloads = await api.getDownloads(gary);
+  assert.deepEqual(pages, ['1', '2']);
+  assert.deepEqual(Array.from(downloads, ({ channel, release, downloads }) => [
+    channel.label, release.version, release.url, Array.from(downloads, ({ url }) => url),
+  ]), [
+    ['windows', 'v0.10.0', windows.html_url, [windows.assets[0].browser_download_url]],
+    ['windows · amd radeon (rocm preview)', 'v0.7.4-rocm.1', rocm.html_url, [rocm.assets[0].browser_download_url]],
+    ['macOS (apple silicon)', 'v0.9.1', mac.html_url, [mac.assets[0].browser_download_url]],
+  ]);
+  assert.equal(await api.getLatestVersion(gary), 'v0.10.0');
 });
