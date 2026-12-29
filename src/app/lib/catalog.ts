@@ -58,6 +58,7 @@ const gpuHint = {
   metal: 'apple silicon',
 };
 
+const garyLocalStableTag = /^v\d+\.\d+\.\d+$/;
 const mrtPluginTag = /^mrtiplug2-v(\d+\.\d+\.\d+)$/;
 const mrtDemoPackage = /^MRTIPlug2Demo-(\d+\.\d+\.\d+)-(?:macos-arm64|win-(?:vst3|standalone)|windows-x64)\.zip$/i;
 const mrt2KeysPackage = /^MRT2Keys-(\d+\.\d+\.\d+)-(?:macos-arm64|win-(?:cuda|vulkan)-(?:vst3|standalone))\.zip$/i;
@@ -109,7 +110,12 @@ export const products: Product[] = [
     ],
     media: { image: '/gary4local-install-startup.gif', alt: 'gary4local install and startup' },
     channels: [
-      { label: 'windows', repo: 'gary-localhost-installer', tag: /^v\d+\.\d+\.\d+$/ },
+      {
+        label: 'windows',
+        repo: 'gary-localhost-installer',
+        tag: garyLocalStableTag,
+        packageMatches: (fileName, tag) => fileName === `gary4local_${tag.slice(1)}_x64-setup.exe`,
+      },
       {
         label: 'windows · amd radeon (rocm preview)',
         repo: 'gary-localhost-installer',
@@ -118,15 +124,16 @@ export const products: Product[] = [
       },
       {
         label: 'macOS (apple silicon)',
-        repo: 'gary-localhost-installer-mac',
-        tag: /^v\d+\.\d+\.\d+$/,
+        repo: 'gary-localhost-installer',
+        tag: garyLocalStableTag,
+        packageMatches: (fileName, tag) => fileName === `gary4local_${tag.slice(1)}_aarch64.dmg`,
         note: 'signed and notarized',
       },
     ],
     assets: [
       { match: /-rocm.*setup\.exe$/i, label: 'installer (rocm)' },
       { match: /setup\.exe$/i, label: 'installer' },
-      { match: /mac-arm64\.dmg$/i, label: 'disk image' },
+      { match: /_aarch64\.dmg$/i, label: 'disk image' },
     ],
     warning:
       'the windows installer isn’t code-signed yet, so windows smartscreen will warn you. click “more info”, then “run anyway”. the source is on github if you’d rather build it yourself.',
