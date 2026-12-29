@@ -96,3 +96,51 @@ test('an Embedded-only release leaves the badge and downloads empty', async () =
   assert.equal(downloads.release, null);
   assert.equal(downloads.downloads.length, 0);
 });
+
+test('MRT2Keys uses the latest complete version-matched package set without changing Demo downloads', async () => {
+  const keys = catalog.getProduct('mrt2keys');
+  const keysFiles = [
+    'MRT2Keys-0.8.0-win-cuda-vst3.zip',
+    'MRT2Keys-0.8.0-win-vulkan-vst3.zip',
+    'MRT2Keys-0.8.0-win-cuda-standalone.zip',
+    'MRT2Keys-0.8.0-win-vulkan-standalone.zip',
+    'MRT2Keys-0.8.0-macos-arm64.zip',
+  ];
+  const demoFiles = [
+    'MRTIPlug2Demo-0.8.0-win-vst3.zip',
+    'MRTIPlug2Demo-0.8.0-win-standalone.zip',
+    'MRTIPlug2Demo-0.8.0-macos-arm64.zip',
+  ];
+  const selected = release('mrtiplug2-v0.8.0', '15', [
+    ...keysFiles, ...demoFiles, 'MRTIPlug2Embedded-0.8.0-macos-arm64.zip',
+  ]);
+  const newer = [
+    release('v0.6.0', '19', ['darius-v0.6.0-windows-x64-standalone.zip']),
+    release('mrtiplug2-v0.9.1', '18', [
+      ...keysFiles.slice(0, -1).map(name => name.replace('0.8.0', '0.9.1')),
+      keysFiles.at(-1),
+    ]),
+    release('mrtiplug2-v0.9.0', '17', [
+      ...keysFiles.slice(0, -1).map(name => name.replace('0.8.0', '0.9.0')),
+      'MRTIPlug2Embedded-0.9.0-macos-arm64.zip',
+    ]),
+  ];
+  const api = loadReleases(async () => Response.json([...newer, selected]));
+  const [downloads] = await api.getDownloads(keys);
+  assert.equal(await api.getLatestVersion(keys), 'v0.8.0');
+  assert.equal(downloads.release.version, 'v0.8.0');
+  assert.equal(downloads.release.url, selected.html_url);
+  assert.deepEqual(Array.from(downloads.downloads, ({ fileName }) => fileName), keysFiles);
+  assert.deepEqual(Array.from(downloads.downloads, ({ url }) => url), keysFiles.map(
+    name => `${repo}/releases/download/${selected.tag_name}/${name}`,
+  ));
+
+  const [demo] = await api.getDownloads(product);
+  assert.equal(demo.release.url, selected.html_url);
+  assert.deepEqual(Array.from(demo.downloads, ({ url }) => url), demoFiles.map(
+    name => `${repo}/releases/download/${selected.tag_name}/${name}`,
+  ));
+
+  const incompleteApi = loadReleases(async () => Response.json(newer));
+  assert.equal(await incompleteApi.getLatestVersion(keys), null);
+});
