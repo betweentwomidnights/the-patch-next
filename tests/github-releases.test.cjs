@@ -145,7 +145,7 @@ test('MRT2Keys uses the latest complete version-matched package set without chan
   assert.equal(await incompleteApi.getLatestVersion(keys), null);
 });
 
-test('Gary4Local resolves Windows, Apple Silicon, and ROCm from their own eligible releases', async () => {
+test('Gary4Local resolves only stable Windows and Apple Silicon installers and excludes the legacy ROCm preview', async () => {
   const gary = catalog.getProduct('gary4local');
   const repository = 'https://github.com/betweentwomidnights/gary-localhost-installer';
   const windows = release('v0.10.0', '29', [
@@ -193,7 +193,6 @@ test('Gary4Local resolves Windows, Apple Silicon, and ROCm from their own eligib
     channel.label, release.version, release.url, Array.from(downloads, ({ url }) => url),
   ]), [
     ['windows', 'v0.10.0', windows.html_url, [windows.assets[0].browser_download_url]],
-    ['windows · amd radeon (rocm preview)', 'v0.7.4-rocm.1', rocm.html_url, [rocm.assets[0].browser_download_url]],
     ['macOS (apple silicon)', 'v0.9.1', mac.html_url, [mac.assets[0].browser_download_url]],
   ]);
   assert.equal(await api.getLatestVersion(gary), 'v0.10.0');

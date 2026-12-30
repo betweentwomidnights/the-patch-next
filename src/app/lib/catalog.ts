@@ -9,7 +9,7 @@ export interface ReleaseChannel {
   repo: string;
   /** Only releases whose tag matches are considered. */
   tag: RegExp;
-  /** Allow prereleases (e.g. the ROCm builds). Stable channels leave this off. */
+  /** Allow prereleases. Stable channels leave this off. */
   prerelease?: boolean;
   /** A matching release must have at least one of these packages. */
   packageMatches?: (fileName: string, tag: string) => boolean;
@@ -117,12 +117,6 @@ export const products: Product[] = [
         packageMatches: (fileName, tag) => fileName === `gary4local_${tag.slice(1)}_x64-setup.exe`,
       },
       {
-        label: 'windows · amd radeon (rocm preview)',
-        repo: 'gary-localhost-installer',
-        tag: /-rocm\.\d+$/,
-        prerelease: true,
-      },
-      {
         label: 'macOS (apple silicon)',
         repo: 'gary-localhost-installer',
         tag: garyLocalStableTag,
@@ -131,7 +125,6 @@ export const products: Product[] = [
       },
     ],
     assets: [
-      { match: /-rocm.*setup\.exe$/i, label: 'installer (rocm)' },
       { match: /setup\.exe$/i, label: 'installer' },
       { match: /_aarch64\.dmg$/i, label: 'disk image' },
     ],
