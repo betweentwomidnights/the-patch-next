@@ -31,12 +31,35 @@ function release(tag, day, files, { repository = repo, ...flags } = {}) {
   };
 }
 
-function loadReleases(fetch) {
+function loadGithub(fetch) {
   return loadModule('github', {
-    fetch, console, process: { env: {} },
+    fetch, AbortSignal, console, process: { env: {} },
     require: id => ({ 'server-only': {}, './catalog': catalog })[id],
   });
 }
+
+test('reads the repository star count with one hour of server caching', async () => {
+  const api = loadGithub(async (url, options) => {
+    assert.equal(url, 'https://api.github.com/repos/betweentwomidnights/gary4juce');
+    assert.equal(options.next.revalidate, 3600);
+    assert.equal(options.headers.Accept, 'application/vnd.github+json');
+    return Response.json({ stargazers_count: 237 });
+  });
+  assert.equal(await api.getRepoStars('gary4juce'), 237);
+});
+
+test('omits the star count when GitHub is unavailable or the response is invalid', async () => {
+  const responses = [
+    async () => new Response('', { status: 429 }),
+    async () => new Response('invalid JSON'),
+    async () => Response.json({}),
+    async () => Response.json({ stargazers_count: '237' }),
+    async () => { throw new Error('GitHub unreachable'); },
+  ];
+  for (const fetch of responses) {
+    assert.equal(await loadGithub(fetch).getRepoStars('gary4juce'), null);
+  }
+});
 
 test('badge and downloads select the same published Demo release even with a newer runtime first', async () => {
   const selected = release('mrtiplug2-v0.7.0', '15', [
@@ -54,7 +77,7 @@ test('badge and downloads select the same published Demo release even with a new
     release('mrtiplug2-v0.6.0', '14', ['MRTIPlug2Demo-0.6.0-windows-x64.zip', 'MRTIPlug2Demo-0.7.0-win-vst3.zip']),
     selected,
   ];
-  const api = loadReleases(async (url, options) => {
+  const api = loadGithub(async (url, options) => {
     assert.match(url, /\/mrt\.cpp\/releases\?/);
     assert.equal(options.next.revalidate, 600);
     return Response.json(fixtures);
@@ -76,7 +99,7 @@ test('finds a Demo package on an older page and ignores a ZIP for a different ve
   const runtime = release('v0.4.0', '18', ['darius-v0.4.0-windows-x64-standalone.zip']);
   const plugin = release('mrtiplug2-v0.6.0', '14', ['MRTIPlug2Demo-0.6.0-windows-x64.zip', 'MRTIPlug2Demo-0.7.0-win-vst3.zip']);
   const pages = [];
-  const api = loadReleases(async url => {
+  const api = loadGithub(async url => {
     const page = new URL(url).searchParams.get('page') ?? '1';
     pages.push(page);
     return page === '1' ? Response.json([runtime], { headers: { link: '<https://api.github.com/example?page=2>; rel="next"' } }) : Response.json([plugin]);
@@ -88,7 +111,7 @@ test('finds a Demo package on an older page and ignores a ZIP for a different ve
 });
 
 test('an Embedded-only release leaves the badge and downloads empty', async () => {
-  const api = loadReleases(async () => Response.json([
+  const api = loadGithub(async () => Response.json([
     release('mrtiplug2-v0.8.0', '17', ['MRTIPlug2Embedded-0.8.0-macos-arm64.zip']),
   ]));
   assert.equal(await api.getLatestVersion(product), null);
@@ -125,7 +148,7 @@ test('MRT2Keys uses the latest complete version-matched package set without chan
       'MRTIPlug2Embedded-0.9.0-macos-arm64.zip',
     ]),
   ];
-  const api = loadReleases(async () => Response.json([...newer, selected]));
+  const api = loadGithub(async () => Response.json([...newer, selected]));
   const [downloads] = await api.getDownloads(keys);
   assert.equal(await api.getLatestVersion(keys), 'v0.8.0');
   assert.equal(downloads.release.version, 'v0.8.0');
@@ -141,7 +164,7 @@ test('MRT2Keys uses the latest complete version-matched package set without chan
     name => `${repo}/releases/download/${selected.tag_name}/${name}`,
   ));
 
-  const incompleteApi = loadReleases(async () => Response.json(newer));
+  const incompleteApi = loadGithub(async () => Response.json(newer));
   assert.equal(await incompleteApi.getLatestVersion(keys), null);
 });
 
@@ -177,7 +200,7 @@ test('Gary4Local resolves only stable Windows and Apple Silicon installers and e
   ], { repository });
 
   const pages = [];
-  const api = loadReleases(async url => {
+  const api = loadGithub(async url => {
     const request = new URL(url);
     assert.equal(request.pathname, '/repos/betweentwomidnights/gary-localhost-installer/releases');
     const page = request.searchParams.get('page') ?? '1';
