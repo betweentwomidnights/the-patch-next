@@ -5,6 +5,32 @@ import { HIDDEN_ASSET, type Product, type ReleaseChannel } from './catalog';
 // requests an hour per IP, and the product pages share cached release pages. Set
 // GITHUB_TOKEN to raise the limit if that ever becomes a problem.
 const REVALIDATE_SECONDS = 600;
+const STAR_COUNT_REVALIDATE_SECONDS = 3600;
+
+function githubHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  return headers;
+}
+
+export async function getRepoStars(repo: string): Promise<number | null> {
+  try {
+    const res = await fetch(`https://api.github.com/repos/betweentwomidnights/${repo}`, {
+      headers: githubHeaders(),
+      next: { revalidate: STAR_COUNT_REVALIDATE_SECONDS },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return null;
+
+    const count: unknown = (await res.json())?.stargazers_count;
+    return typeof count === 'number' && Number.isSafeInteger(count) && count >= 0 ? count : null;
+  } catch {
+    return null;
+  }
+}
 
 interface GitHubAsset {
   name: string;
@@ -37,11 +63,7 @@ export interface ResolvedChannel {
 }
 
 async function fetchReleases(repo: string, includeOlderPages: boolean): Promise<GitHubRelease[] | null> {
-  const headers: Record<string, string> = {
-    Accept: 'application/vnd.github+json',
-    'X-GitHub-Api-Version': '2022-11-28',
-  };
-  if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  const headers = githubHeaders();
 
   try {
     const releases: GitHubRelease[] = [];

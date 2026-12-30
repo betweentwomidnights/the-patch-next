@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Star } from 'lucide-react';
 import StageAnchor from './visual/StageAnchor';
 import SiteFooter from './components/site/SiteFooter';
 import SectionRule from './components/site/SectionRule';
@@ -7,7 +8,8 @@ import { NowPlayingLine } from './components/home/TuneIn';
 import LazyVideo from './components/media/LazyVideo';
 import DemoCarousel, { type Demo } from './components/media/DemoCarousel';
 import { models, stemSeparator } from './lib/models';
-import { products } from './lib/catalog';
+import { products, repoUrl } from './lib/catalog';
+import { getRepoStars } from './lib/github';
 import SoftwareCopy from './components/site/SoftwareCopy';
 import ModelAlternate from './components/site/ModelAlternate';
 
@@ -46,7 +48,11 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
   return <p className="label mb-3 text-patch">{children}</p>;
 }
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const stars = await getRepoStars('gary4juce');
+  const githubLabel = stars === null
+    ? 'gary4juce on GitHub'
+    : `${stars.toLocaleString('en-US')} GitHub ${stars === 1 ? 'star' : 'stars'}`;
   // gary4beatbox already has its own phone section.
   const others = products.filter((p) => p.slug !== 'gary4juce' && p.slug !== 'gary4beatbox');
 
@@ -78,6 +84,15 @@ export default function LandingPage() {
           <Link href="/products/gary4juce" className="btn">
             get gary4juce
           </Link>
+          <a
+            href={repoUrl('gary4juce')}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="link inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap text-sm"
+          >
+            {stars !== null && <Star size={15} aria-hidden="true" />}
+            {githubLabel}
+          </a>
         </div>
       </section>
 
