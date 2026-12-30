@@ -62,7 +62,7 @@ export default async function LandingPage() {
       <section className="mx-auto flex min-h-[100svh] max-w-page flex-col items-center justify-center px-4 pb-24 pt-[calc(var(--header-h)+1rem)] text-center sm:px-6">
         {/* The logo emerges entirely from particles. A static image is only
             shown when animation is unavailable. */}
-        <StageAnchor shape="patch" priority={10} fallback="unavailable" className="aspect-square w-[min(74vw,46svh,27rem)]">
+        <StageAnchor shape="patch" priority={10} fallback="unavailable" className="aspect-square w-[clamp(5.5rem,calc(100svh-24.5rem),min(68vw,16rem))] sm:w-[min(74vw,46svh,27rem)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/brand/collabage-patch-logo.webp"
@@ -74,14 +74,14 @@ export default async function LandingPage() {
           />
         </StageAnchor>
 
-        <h1 className="loud mt-6 text-[clamp(3.3rem,12.5vw,7.5rem)]">the collabage patch</h1>
+        <h1 className="loud mt-4 text-[clamp(2.6rem,11vw,3.3rem)] sm:mt-6 sm:text-[clamp(3.3rem,12.5vw,7.5rem)]">the collabage patch</h1>
         <p className="mt-3 max-w-prose text-base text-paper/90 sm:text-lg">open source ai music tools for musicians.</p>
         <div className="mt-2">
           <CyclingText />
         </div>
 
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-4">
-          <Link href="/products/gary4juce" className="btn">
+        <div className="mt-3 flex flex-col items-center justify-center sm:mt-7 sm:flex-row sm:flex-wrap sm:gap-x-5 sm:gap-y-4">
+          <Link href="/products/gary4juce" className="btn min-h-[44px] sm:min-h-0">
             get gary4juce
           </Link>
           <a
