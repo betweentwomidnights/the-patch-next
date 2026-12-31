@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { SPONSORS_URL } from '../../../lib/links';
 import { getProduct } from '../../../lib/catalog';
-import { models, stemSeparator } from '../../../lib/models';
+import { midiStems, models, stemSeparator } from '../../../lib/models';
 import Downloads from '../Downloads';
 import GetItCard from '../GetItCard';
 import LazyVideo from '../../../components/media/LazyVideo';
@@ -99,10 +99,10 @@ export default async function ProductPage({ params }: Props) {
             <>
               <section className="mt-12" aria-labelledby="models">
                 <h2 id="models" className="loud text-3xl">
-                  models and a stem separator
+                  what&apos;s inside
                 </h2>
                 <ul className="mt-5 grid gap-x-8 sm:grid-cols-2">
-                  {[...models, stemSeparator].map((m) => (
+                  {[...models, stemSeparator, midiStems].map((m) => (
                     <li key={m.name} className="border-t border-paper/10 py-3">
                       <div className="flex items-baseline justify-between gap-3">
                         <span className="loud text-[1.7rem]">{m.name}</span>
