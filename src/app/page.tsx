@@ -7,9 +7,10 @@ import CyclingText from './components/home/CyclingText';
 import { NowPlayingLine } from './components/home/TuneIn';
 import LazyVideo from './components/media/LazyVideo';
 import DemoCarousel, { type Demo } from './components/media/DemoCarousel';
-import { models, stemSeparator } from './lib/models';
+import { midiStems, models, stemSeparator } from './lib/models';
 import { products, repoUrl } from './lib/catalog';
 import { getRepoStars } from './lib/github';
+import { cn } from './lib/utils';
 import SoftwareCopy from './components/site/SoftwareCopy';
 import ModelAlternate from './components/site/ModelAlternate';
 
@@ -133,10 +134,10 @@ export default async function LandingPage() {
 
           <div>
             <h3 className="label mb-3">what&apos;s inside</h3>
-            {/* phones: a two-column grid of names and sources, so the list
-                doesn't run several screens long. descriptions from sm up. */}
+            {/* phones: a two-column grid so the list stays short, with model
+                descriptions from sm up. */}
             <ul className="grid grid-cols-2 gap-x-5 border-t border-paper/10 sm:grid-cols-1 sm:border-b">
-              {[...models, stemSeparator].map((m) => (
+              {[...models, stemSeparator, midiStems].map((m) => (
                 <li key={m.name} className="min-w-0 border-b border-paper/10 py-2.5 sm:py-3 sm:last:border-b-0">
                   <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
                     <span className="loud text-[1.35rem] leading-tight sm:text-[1.7rem]">{m.name}</span>
@@ -144,7 +145,7 @@ export default async function LandingPage() {
                       {m.source}
                     </a>
                   </div>
-                  <p className="mt-0.5 hidden text-sm text-ash sm:block">{m.does}</p>
+                  <p className={cn('mt-0.5 text-sm text-ash', m !== midiStems && 'hidden sm:block')}>{m.does}</p>
                   {m.alternate && <ModelAlternate model={m.alternate} compact />}
                 </li>
               ))}

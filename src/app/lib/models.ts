@@ -76,3 +76,10 @@ export const stemSeparator: Model = {
   href: 'https://github.com/betweentwomidnights/stems.cpp',
   does: 'splits gary’s output or your recording buffer into stems on your own machine',
 };
+
+export const midiStems: Model = {
+  name: 'midi stems',
+  source: 'dettato.cpp',
+  href: 'https://github.com/betweentwomidnights/dettato.cpp',
+  does: 'turn audio into separate midi tracks for instruments and drums. drag them into your daw.',
+};
