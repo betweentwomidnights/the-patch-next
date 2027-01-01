@@ -69,6 +69,7 @@ const mrt2KeysAssets: AssetRule[] = [
   { match: /-win-vulkan-standalone\.zip$/i, label: 'windows · vulkan · standalone', hint: gpuHint.vulkan },
   { match: /-macos-arm64\.zip$/i, label: 'macOS · standalone + VST3', hint: gpuHint.metal },
 ];
+const drumformTag = /^v\d+\.\d+\.\d+$/;
 
 export const products: Product[] = [
   {
@@ -216,6 +217,37 @@ export const products: Product[] = [
       releasesUrl: `${repoUrl('mrt.cpp')}/releases?q=mrtiplug2&expanded=true`,
     }],
     assets: mrt2KeysAssets,
+    experimental: true,
+  },
+  {
+    slug: 'drumform',
+    name: 'drumform',
+    tagline: 'describe a drum hit and play it from six pads. standalone and VST3.',
+    about: [
+      'prompt a kick, snare, clap, hat, cymbal, or percussion hit. play the pads from midi or drag the waveform out as a WAV.',
+      'Sebastien Larivee made and trained the Drumform model. we ported it to c++ with ggml and built the six-pad plugin.',
+      'the model is a separate download from inside the app. use windows x64 with a Vulkan graphics driver, or an Apple Silicon mac with macOS 13.3 or newer.',
+    ],
+    media: {
+      image: '/drumform/plugin.png',
+      alt: 'the drumform plugin with six pads, a prompt and a waveform',
+      square: true,
+    },
+    channels: [
+      {
+        label: 'windows',
+        repo: 'drumform.cpp',
+        tag: drumformTag,
+        packageMatches: (fileName, tag) => fileName === `Drumform-${tag.slice(1)}-windows-x64.zip`,
+      },
+      {
+        label: 'macOS (apple silicon)',
+        repo: 'drumform.cpp',
+        tag: drumformTag,
+        packageMatches: (fileName, tag) => fileName === `Drumform-${tag.slice(1)}-macos-arm64.zip`,
+      },
+    ],
+    assets: [{ match: /-(?:windows-x64|macos-arm64)\.zip$/, label: 'VST3 + standalone' }],
     experimental: true,
   },
   {

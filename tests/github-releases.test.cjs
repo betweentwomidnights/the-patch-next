@@ -220,3 +220,39 @@ test('Gary4Local resolves only stable Windows and Apple Silicon installers and e
   ]);
   assert.equal(await api.getLatestVersion(gary), 'v0.10.0');
 });
+
+test('Drumform tracks published plugin packages for each platform and skips CLI-only releases', async () => {
+  const drumform = catalog.getProduct('drumform');
+  const repository = 'https://github.com/betweentwomidnights/drumform.cpp';
+  const firstRelease = release('v0.1.0', '15', [
+    'Drumform-0.1.0-macos-arm64.zip',
+    'Drumform-0.1.0-windows-x64.zip',
+    'drumform-cli-0.1.0-macos-arm64.zip',
+    'drumform-cli-0.1.0-windows-x64.zip',
+    'SHA256SUMS',
+  ], { repository });
+  const windowsRelease = release('v0.2.0', '17', [
+    'Drumform-0.2.0-windows-x64.zip',
+    'drumform-cli-0.2.0-macos-arm64.zip',
+    'Drumform-0.1.0-macos-arm64.zip',
+  ], { repository });
+  const api = loadGithub(async url => {
+    assert.equal(new URL(url).pathname, '/repos/betweentwomidnights/drumform.cpp/releases');
+    return Response.json([
+      release('v0.5.0', '21', ['Drumform-0.5.0-macos-arm64.zip'], { repository, draft: true }),
+      release('v0.4.0', '20', ['Drumform-0.4.0-macos-arm64.zip'], { repository, prerelease: true }),
+      release('v0.3.0', '18', ['drumform-cli-0.3.0-windows-x64.zip', 'drumform-cli-0.3.0-macos-arm64.zip'], { repository }),
+      windowsRelease,
+      firstRelease,
+    ]);
+  });
+
+  const downloads = await api.getDownloads(drumform);
+  assert.equal(await api.getLatestVersion(drumform), 'v0.2.0');
+  assert.deepEqual(Array.from(downloads, ({ channel, release, downloads }) => [
+    channel.label, release.version, release.url, Array.from(downloads, ({ url }) => url),
+  ]), [
+    ['windows', 'v0.2.0', windowsRelease.html_url, [windowsRelease.assets[0].browser_download_url]],
+    ['macOS (apple silicon)', 'v0.1.0', firstRelease.html_url, [firstRelease.assets[0].browser_download_url]],
+  ]);
+});
